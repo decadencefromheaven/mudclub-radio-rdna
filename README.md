@@ -1,4 +1,4 @@
-# Mud Club Radio for VODKA RDNA
+# Thrillbilly Mud Club Radio Unlock for GTA VI (VODKA RDNA)
 
 This is an **unofficial standalone port of [Project Scorpion Radio Stations](https://github.com/therealencryptedstudios/project-scorpion-radio-stations)**, originally developed by [therealencryptedstudios](https://github.com/therealencryptedstudios). The original native-radio unlock is their work. This port adapts the Mud Club portion to VODKA RDNA's DLL mod loader and uses VODKA RDNA's existing hook design.
 
