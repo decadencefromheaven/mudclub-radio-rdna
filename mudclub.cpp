@@ -13,11 +13,13 @@ namespace {
 constexpr uintptr_t kInitCall = 0x5c0f049;
 constexpr uintptr_t kInit = 0x1dff060;
 constexpr uintptr_t kLockStation = 0x2460ab0;
+constexpr uintptr_t kHideStation = 0x2460af0;
 constexpr uintptr_t kManagerGlobal = 0xab5cdf8;
 constexpr DWORD kImageSize = 0x0b06d000;
 constexpr uint32_t kMudClub = 0xfd094486;
 constexpr std::array<uint8_t, 5> kInitBytes{0xe8, 0x12, 0, 0x1f, 0xfc};
 constexpr std::array<uint8_t, 10> kLockBytes{0x8b, 0x41, 0x01, 0x41, 0x89, 0xc0, 0x41, 0x83, 0xe0, 0x0c};
+constexpr std::array<uint8_t, 10> kHideBytes{0x8b, 0x41, 0x01, 0x41, 0x89, 0xc0, 0x41, 0x83, 0xe0, 0x30};
 constexpr std::array<uint8_t, 8> kInitTargetBytes{0x41, 0x57, 0x41, 0x56, 0x56, 0x57, 0x53, 0x48};
 
 using LoadImage = HMODULE (WINAPI *)(LPCWSTR, HANDLE, DWORD);
@@ -227,6 +229,7 @@ template<size_t N> bool matches(uintptr_t base, uintptr_t rva, const std::array<
 }
 bool install(uintptr_t base) {
     if (!matches(base, kInitCall, kInitBytes) || !matches(base, kLockStation, kLockBytes) ||
+        !matches(base, kHideStation, kHideBytes) ||
         !matches(base, kInit, kInitTargetBytes)) {
         log("[mudclub-rdna] Unsupported or already modified title code. No patches applied.\n");
         return false;
@@ -239,10 +242,15 @@ bool install(uintptr_t base) {
     const uintptr_t init = place(base + kInitCall, before_code(reinterpret_cast<uintptr_t>(before_init), nullptr, 0, base + kInit));
     const uintptr_t lock = place(base + kLockStation, before_code(reinterpret_cast<uintptr_t>(before_lock), kLockBytes.data(),
                                                                  kLockBytes.size(), base + kLockStation + kLockBytes.size()));
-    int32_t init_rel{}, lock_rel{};
-    if (!post || !init || !lock || !rel32(base + kInitCall + 5, init, init_rel) ||
-        !rel32(base + kLockStation + 5, lock, lock_rel)) {
-        for (auto page : {post, init, lock}) if (page) VirtualFree(reinterpret_cast<void*>(page), 0, MEM_RELEASE);
+    // The title has a second setter for the 0x30 visibility field. Regional
+    // changes can set it to 0x10 even when the 0x0c lock field is clear.
+    const uintptr_t hide = place(base + kHideStation, before_code(reinterpret_cast<uintptr_t>(before_lock), kHideBytes.data(),
+                                                                 kHideBytes.size(), base + kHideStation + kHideBytes.size()));
+    int32_t init_rel{}, lock_rel{}, hide_rel{};
+    if (!post || !init || !lock || !hide || !rel32(base + kInitCall + 5, init, init_rel) ||
+        !rel32(base + kLockStation + 5, lock, lock_rel) ||
+        !rel32(base + kHideStation + 5, hide, hide_rel)) {
+        for (auto page : {post, init, lock, hide}) if (page) VirtualFree(reinterpret_cast<void*>(page), 0, MEM_RELEASE);
         log("[mudclub-rdna] Could not allocate relay hooks. No patches applied.\n");
         return false;
     }
@@ -252,6 +260,8 @@ bool install(uintptr_t base) {
     jump.fill(0x90);
     jump[0] = 0xe9;
     std::memcpy(jump.data() + 1, &lock_rel, 4);
+    auto hide_jump = jump;
+    std::memcpy(hide_jump.data() + 1, &hide_rel, 4);
     game_base = base;
     after_stub = post;
     if (!patch(base + kInitCall, call.data(), call.size())) {
@@ -263,7 +273,13 @@ bool install(uintptr_t base) {
         log("[mudclub-rdna] Lock hook write failed; reverted init hook.\n");
         return false;
     }
-    log("[mudclub-rdna] Both native station hooks installed.\n");
+    if (!patch(base + kHideStation, hide_jump.data(), hide_jump.size())) {
+        patch(base + kLockStation, kLockBytes.data(), kLockBytes.size());
+        patch(base + kInitCall, kInitBytes.data(), kInitBytes.size());
+        log("[mudclub-rdna] Visibility hook write failed; reverted previous hooks.\n");
+        return false;
+    }
+    log("[mudclub-rdna] All three native station hooks installed.\n");
     return true;
 }
 

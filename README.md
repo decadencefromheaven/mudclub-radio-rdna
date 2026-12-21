@@ -10,14 +10,20 @@ Experimental native Windows x64 plugin for VODKA RDNA 1.5.0-pre.2, targeting the
 
 Confirmed in-game at the motel in Chapter 2 on Windows 11 with a Radeon RX 7800 XT, VODKA RDNA 1.5.0-pre.2 and GTA VI Xbox Series build 1.0.2.1. The station appeared in the vehicle radio wheel, displayed its original track metadata, and played audio outside the Mud Club. Other versions remain untested.
 
+Version 0.1.0 could lose the station after leaving certain areas. Version 0.1.1 additionally intercepts the game's separate station visibility setter. The fix passed isolated hook and setter tests and an in-game drive through the previously affected area. The station remained visible and continued playing after moving to another region and switching vehicles. Full-map coverage has yet to be verified.
+
 ## Installation
 
-- Close the game.
-- Put `mudclub-rdna.dll` in a dedicated directory and set `LARP_MODS_DIR` to that directory in your existing VODKA launcher script.
-- Start the game and check the radio wheel in a vehicle. Use the existing game's radio controls.
-- To disable, restart without that environment variable or remove the DLL from that dedicated directory.
+1. Close the game.
+2. Download `mudclub-rdna.dll` from the [v0.1.1 release page](https://github.com/decadencefromheaven/mudclub-radio-rdna/releases/tag/v0.1.1).
+3. In the VODKA RDNA installation directory (the directory with `vodka.exe`), create a folder called `mods` if it does not exist. Put the DLL there.
+4. Start the game normally and select Thrillbilly Mud Club Radio in a vehicle.
 
-The plugin intercepts VODKA's synchronous image mapping call and verifies the mapped PE's size, expected instructions, and uninitialized radio manager before installing the two native hooks. It logs its status to stderr with the prefix `[mudclub-rdna]`. It does not write to the game executable or save files.
+The resulting path should be `VODKA-RDNA\mods\mudclub-rdna.dll`. The loader picks up DLL mods automatically. No launcher changes are necessary.
+
+For a separate mod profile, set `LARP_MODS_DIR` to a directory containing the DLL. To disable the mod, close the game and remove the DLL from the mod directory, or launch without that separate profile.
+
+The plugin intercepts VODKA's synchronous image mapping call and verifies the mapped PE's size, expected instructions, and uninitialized radio manager before installing its native hooks. It logs its status to stderr with the prefix `[mudclub-rdna]`. It does not write to the game executable or save files.
 
 ## Build and verification
 
