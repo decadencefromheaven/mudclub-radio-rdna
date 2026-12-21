@@ -1,6 +1,14 @@
 # Mud Club Radio for VODKA RDNA
 
+This is an **unofficial standalone port of [Project Scorpion Radio Stations](https://github.com/therealencryptedstudios/project-scorpion-radio-stations)**, originally developed by [therealencryptedstudios](https://github.com/therealencryptedstudios). The original native-radio unlock is their work. This port adapts the Mud Club portion to VODKA RDNA's DLL mod loader and uses VODKA RDNA's existing hook design.
+
 Experimental native Windows x64 plugin for VODKA RDNA 1.5.0-pre.2, targeting the Xbox Series GTA VI executable 1.0.2.1. It adds Thrillbilly Mud Club Radio to the vehicle radio wheel and prevents the game from re-locking that station. The plugin uses only the title's own assets.
+
+## In-game test
+
+![Thrillbilly Mud Club Radio selected outside the club, playing Blood and Thunder by Mastodon](screenshot.png)
+
+Confirmed in-game at the motel in Chapter 2 on Windows 11 with a Radeon RX 7800 XT, VODKA RDNA 1.5.0-pre.2 and GTA VI Xbox Series build 1.0.2.1. The station appeared in the vehicle radio wheel, displayed its original track metadata, and played audio outside the Mud Club. Other versions remain untested.
 
 ## Installation
 
